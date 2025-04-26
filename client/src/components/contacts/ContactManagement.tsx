@@ -262,6 +262,7 @@ const ContactManagement = () => {
               className="mt-4" 
               onClick={() => setIsAddDialogOpen(true)}
             >
+              <span className="material-icons text-sm mr-2">add</span>
               Add Your First Contact
             </Button>
           </div>
@@ -290,6 +291,7 @@ const ContactManagement = () => {
                           size="sm" 
                           variant="ghost"
                           onClick={() => openEditDialog(contact)}
+                          aria-label="Edit contact"
                         >
                           <span className="material-icons text-sm">edit</span>
                         </Button>
@@ -297,6 +299,7 @@ const ContactManagement = () => {
                           size="sm" 
                           variant="ghost"
                           onClick={() => openDeleteDialog(contact)}
+                          aria-label="Delete contact"
                         >
                           <span className="material-icons text-sm">delete</span>
                         </Button>

@@ -86,6 +86,7 @@ const JobCard: React.FC<JobCardProps> = ({ job }) => {
           </div>
           <Link href={`/jobs/${job.id}`}>
             <Button variant="ghost" size="sm">
+              <span className="material-icons text-sm mr-1">visibility</span>
               View
             </Button>
           </Link>
