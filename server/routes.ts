@@ -11,17 +11,28 @@ import multer from "multer";
 import path from "path";
 import os from "os";
 import fs from "fs";
+// Dynamic imports to avoid initialization issues
+// import pdfParse from "pdf-parse";
+// import mammoth from "mammoth";
 
 // Configure multer for file uploads
 const upload = multer({
   dest: path.join(os.tmpdir(), "uploads"),
   limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
   fileFilter: (_, file, cb) => {
-    const filetypes = /pdf|docx/;
-    const extname = filetypes.test(path.extname(file.originalname).toLowerCase());
-    const mimetype = filetypes.test(file.mimetype);
+    const allowedMimeTypes = [
+      'application/pdf',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'application/msword'
+    ];
     
-    if (mimetype && extname) {
+    const allowedExtensions = ['.pdf', '.docx', '.doc'];
+    const fileExtension = path.extname(file.originalname).toLowerCase();
+    
+    console.log('File upload - MIME type:', file.mimetype);
+    console.log('File upload - Extension:', fileExtension);
+    
+    if (allowedMimeTypes.includes(file.mimetype) || allowedExtensions.includes(fileExtension)) {
       return cb(null, true);
     } else {
       cb(new Error("Only PDF and DOCX files are allowed"));
@@ -377,12 +388,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
         path: req.file.path
       });
       
-      // For now, we'll store basic file metadata without parsing content
-      // In the future, we can add text extraction for PDF/DOCX if needed
+      // Extract text content from the file
+      let extractedText = '';
+      const fileExtension = path.extname(req.file.originalname).toLowerCase();
+      
+      try {
+        if (fileExtension === '.pdf') {
+          const dataBuffer = fs.readFileSync(req.file.path);
+          const pdfParse = (await import('pdf-parse')).default;
+          const pdfData = await pdfParse(dataBuffer);
+          extractedText = pdfData.text;
+        } else if (fileExtension === '.docx') {
+          const dataBuffer = fs.readFileSync(req.file.path);
+          const mammoth = await import('mammoth');
+          const result = await mammoth.extractRawText({ buffer: dataBuffer });
+          extractedText = result.value;
+        } else {
+          extractedText = `File uploaded: ${req.file.originalname} (${req.file.size} bytes)`;
+        }
+        
+        // Clean up extracted text - remove excessive whitespace
+        extractedText = extractedText.replace(/\s+/g, ' ').trim();
+        
+        console.log('Text extraction successful, length:', extractedText.length);
+      } catch (textExtractionError) {
+        console.warn('Text extraction failed:', textExtractionError);
+        extractedText = `File uploaded: ${req.file.originalname} (${req.file.size} bytes) - Text extraction failed`;
+      }
+      
       const cvData = {
         filename: req.file.originalname,
         version: req.body.version || req.file.originalname,
-        content: `File uploaded: ${req.file.originalname} (${req.file.size} bytes)`,
+        content: extractedText,
         uploadDate: new Date()
       };
       
