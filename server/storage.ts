@@ -2,7 +2,10 @@ import {
   User, InsertUser, Job, InsertJob, Tag, InsertTag, 
   JobTag, InsertJobTag, CV, InsertCV, Contact, InsertContact,
   Event, InsertEvent, AIContent, InsertAIContent, JobWithTags,
-  users, jobs, tags, jobTags, cvs, contacts, events, aiContent
+  InterviewSession, InsertInterviewSession, InterviewQuestion, InsertInterviewQuestion,
+  QuestionTemplate, InsertQuestionTemplate, InterviewSessionWithQuestions,
+  users, jobs, tags, jobTags, cvs, contacts, events, aiContent,
+  interviewSessions, interviewQuestions, questionTemplates
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, asc, and, gte, count, sql } from "drizzle-orm";
@@ -69,6 +72,31 @@ export interface IStorage {
   getTagDistribution(): Promise<{tag: string, count: number}[]>;
   getApplicationSourceDistribution(): Promise<{source: string, count: number}[]>;
   getAverageTimeInStatus(): Promise<{status: string, avgDays: number}[]>;
+
+  // Interview Preparation methods
+  getInterviewSessions(): Promise<InterviewSession[]>;
+  getInterviewSession(id: number): Promise<InterviewSession | undefined>;
+  getInterviewSessionWithQuestions(id: number): Promise<InterviewSessionWithQuestions | undefined>;
+  getInterviewSessionsForJob(jobId: number): Promise<InterviewSession[]>;
+  createInterviewSession(session: InsertInterviewSession): Promise<InterviewSession>;
+  updateInterviewSession(id: number, session: Partial<InsertInterviewSession>): Promise<InterviewSession | undefined>;
+  deleteInterviewSession(id: number): Promise<boolean>;
+
+  // Interview Question methods
+  getInterviewQuestion(id: number): Promise<InterviewQuestion | undefined>;
+  getQuestionsForSession(sessionId: number): Promise<InterviewQuestion[]>;
+  createInterviewQuestion(question: InsertInterviewQuestion): Promise<InterviewQuestion>;
+  updateInterviewQuestion(id: number, question: Partial<InsertInterviewQuestion>): Promise<InterviewQuestion | undefined>;
+  deleteInterviewQuestion(id: number): Promise<boolean>;
+
+  // Question Template methods
+  getQuestionTemplates(): Promise<QuestionTemplate[]>;
+  getQuestionTemplatesByCategory(category: string): Promise<QuestionTemplate[]>;
+  getQuestionTemplate(id: number): Promise<QuestionTemplate | undefined>;
+  createQuestionTemplate(template: InsertQuestionTemplate): Promise<QuestionTemplate>;
+  updateQuestionTemplate(id: number, template: Partial<InsertQuestionTemplate>): Promise<QuestionTemplate | undefined>;
+  deleteQuestionTemplate(id: number): Promise<boolean>;
+  getRandomQuestionsByCategory(category: string, difficulty: string, limit: number): Promise<QuestionTemplate[]>;
 }
 
 export class MemStorage implements IStorage {
@@ -836,6 +864,118 @@ export class DatabaseStorage implements IStorage {
     // This is a complex query that would require tracking status changes
     // For now, return empty array - can be implemented later with audit log
     return [];
+  }
+
+  // Interview Preparation methods
+  async getInterviewSessions(): Promise<InterviewSession[]> {
+    return await db.select().from(interviewSessions);
+  }
+
+  async getInterviewSession(id: number): Promise<InterviewSession | undefined> {
+    const [session] = await db.select().from(interviewSessions).where(eq(interviewSessions.id, id));
+    return session || undefined;
+  }
+
+  async getInterviewSessionWithQuestions(id: number): Promise<InterviewSessionWithQuestions | undefined> {
+    const [session] = await db.select().from(interviewSessions).where(eq(interviewSessions.id, id));
+    if (!session) return undefined;
+
+    const questions = await db.select().from(interviewQuestions).where(eq(interviewQuestions.sessionId, id));
+    
+    return {
+      ...session,
+      questions
+    };
+  }
+
+  async getInterviewSessionsForJob(jobId: number): Promise<InterviewSession[]> {
+    return await db.select().from(interviewSessions).where(eq(interviewSessions.jobId, jobId));
+  }
+
+  async createInterviewSession(insertSession: InsertInterviewSession): Promise<InterviewSession> {
+    const [session] = await db.insert(interviewSessions).values(insertSession).returning();
+    return session;
+  }
+
+  async updateInterviewSession(id: number, updateData: Partial<InsertInterviewSession>): Promise<InterviewSession | undefined> {
+    const [session] = await db.update(interviewSessions).set(updateData).where(eq(interviewSessions.id, id)).returning();
+    return session || undefined;
+  }
+
+  async deleteInterviewSession(id: number): Promise<boolean> {
+    // First delete related questions
+    await db.delete(interviewQuestions).where(eq(interviewQuestions.sessionId, id));
+    // Then delete the session
+    const result = await db.delete(interviewSessions).where(eq(interviewSessions.id, id));
+    return result.rowCount > 0;
+  }
+
+  // Interview Question methods
+  async getInterviewQuestion(id: number): Promise<InterviewQuestion | undefined> {
+    const [question] = await db.select().from(interviewQuestions).where(eq(interviewQuestions.id, id));
+    return question || undefined;
+  }
+
+  async getQuestionsForSession(sessionId: number): Promise<InterviewQuestion[]> {
+    return await db.select().from(interviewQuestions).where(eq(interviewQuestions.sessionId, sessionId));
+  }
+
+  async createInterviewQuestion(insertQuestion: InsertInterviewQuestion): Promise<InterviewQuestion> {
+    const [question] = await db.insert(interviewQuestions).values(insertQuestion).returning();
+    return question;
+  }
+
+  async updateInterviewQuestion(id: number, updateData: Partial<InsertInterviewQuestion>): Promise<InterviewQuestion | undefined> {
+    const [question] = await db.update(interviewQuestions).set(updateData).where(eq(interviewQuestions.id, id)).returning();
+    return question || undefined;
+  }
+
+  async deleteInterviewQuestion(id: number): Promise<boolean> {
+    const result = await db.delete(interviewQuestions).where(eq(interviewQuestions.id, id));
+    return result.rowCount > 0;
+  }
+
+  // Question Template methods
+  async getQuestionTemplates(): Promise<QuestionTemplate[]> {
+    return await db.select().from(questionTemplates).where(eq(questionTemplates.isActive, true));
+  }
+
+  async getQuestionTemplatesByCategory(category: string): Promise<QuestionTemplate[]> {
+    return await db.select().from(questionTemplates)
+      .where(and(eq(questionTemplates.category, category), eq(questionTemplates.isActive, true)));
+  }
+
+  async getQuestionTemplate(id: number): Promise<QuestionTemplate | undefined> {
+    const [template] = await db.select().from(questionTemplates).where(eq(questionTemplates.id, id));
+    return template || undefined;
+  }
+
+  async createQuestionTemplate(insertTemplate: InsertQuestionTemplate): Promise<QuestionTemplate> {
+    const [template] = await db.insert(questionTemplates).values(insertTemplate).returning();
+    return template;
+  }
+
+  async updateQuestionTemplate(id: number, updateData: Partial<InsertQuestionTemplate>): Promise<QuestionTemplate | undefined> {
+    const [template] = await db.update(questionTemplates).set(updateData).where(eq(questionTemplates.id, id)).returning();
+    return template || undefined;
+  }
+
+  async deleteQuestionTemplate(id: number): Promise<boolean> {
+    const result = await db.delete(questionTemplates).where(eq(questionTemplates.id, id));
+    return result.rowCount > 0;
+  }
+
+  async getRandomQuestionsByCategory(category: string, difficulty: string, limit: number): Promise<QuestionTemplate[]> {
+    const allQuestions = await db.select().from(questionTemplates)
+      .where(and(
+        eq(questionTemplates.category, category),
+        eq(questionTemplates.difficulty, difficulty),
+        eq(questionTemplates.isActive, true)
+      ));
+    
+    // Shuffle and return limited results
+    const shuffled = allQuestions.sort(() => 0.5 - Math.random());
+    return shuffled.slice(0, limit);
   }
 }
 

@@ -126,6 +126,58 @@ export const insertAiContentSchema = createInsertSchema(aiContent).omit({
   userId: true,
 });
 
+// Interview Preparation
+export const interviewSessions = pgTable("interview_sessions", {
+  id: serial("id").primaryKey(),
+  jobId: integer("job_id").references(() => jobs.id),
+  sessionType: text("session_type").notNull(), // "behavioral", "technical", "case-study", "mixed"
+  startTime: timestamp("start_time").notNull(),
+  endTime: timestamp("end_time"),
+  status: text("status").notNull().default("active"), // "active", "completed", "paused"
+  notes: text("notes"),
+  overallRating: integer("overall_rating"), // 1-5 scale
+  userId: integer("user_id").references(() => users.id),
+});
+
+export const insertInterviewSessionSchema = createInsertSchema(interviewSessions).omit({
+  id: true,
+  userId: true,
+});
+
+export const interviewQuestions = pgTable("interview_questions", {
+  id: serial("id").primaryKey(),
+  sessionId: integer("session_id").references(() => interviewSessions.id),
+  questionType: text("question_type").notNull(), // "behavioral", "technical", "case-study"
+  difficulty: text("difficulty").notNull(), // "easy", "medium", "hard"
+  question: text("question").notNull(),
+  expectedAnswer: text("expected_answer"),
+  userAnswer: text("user_answer"),
+  feedback: text("feedback"),
+  rating: integer("rating"), // 1-5 scale
+  timeSpent: integer("time_spent"), // in seconds
+  isCompleted: boolean("is_completed").notNull().default(false),
+});
+
+export const insertInterviewQuestionSchema = createInsertSchema(interviewQuestions).omit({
+  id: true,
+});
+
+// Question templates/bank
+export const questionTemplates = pgTable("question_templates", {
+  id: serial("id").primaryKey(),
+  category: text("category").notNull(), // "behavioral", "technical", "case-study"
+  subcategory: text("subcategory"), // e.g., "leadership", "javascript", "product-design"
+  difficulty: text("difficulty").notNull(),
+  question: text("question").notNull(),
+  expectedAnswer: text("expected_answer"),
+  tags: text("tags").array(),
+  isActive: boolean("is_active").notNull().default(true),
+});
+
+export const insertQuestionTemplateSchema = createInsertSchema(questionTemplates).omit({
+  id: true,
+});
+
 // Export Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -153,3 +205,16 @@ export type InsertAIContent = z.infer<typeof insertAiContentSchema>;
 
 // Custom Type for UI
 export type JobWithTags = Job & { tags: Tag[] };
+
+export type InterviewSession = typeof interviewSessions.$inferSelect;
+export type InsertInterviewSession = z.infer<typeof insertInterviewSessionSchema>;
+
+export type InterviewQuestion = typeof interviewQuestions.$inferSelect;
+export type InsertInterviewQuestion = z.infer<typeof insertInterviewQuestionSchema>;
+
+export type QuestionTemplate = typeof questionTemplates.$inferSelect;
+export type InsertQuestionTemplate = z.infer<typeof insertQuestionTemplateSchema>;
+
+export type InterviewSessionWithQuestions = InterviewSession & { 
+  questions: InterviewQuestion[] 
+};

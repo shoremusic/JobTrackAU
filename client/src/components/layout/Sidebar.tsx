@@ -64,6 +64,13 @@ const Sidebar = () => {
             Contacts
           </a>
           <a 
+            href="/interview-prep" 
+            className={`${isActive("/interview-prep") ? "bg-primary-50 text-primary" : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"} group flex items-center px-3 py-2 text-sm font-medium rounded-md`}
+          >
+            <span className={`material-icons mr-3 ${isActive("/interview-prep") ? "text-primary-500" : "text-gray-400"}`}>psychology</span>
+            Interview Prep
+          </a>
+          <a 
             href="/settings" 
             className={`${isActive("/settings") ? "bg-primary-50 text-primary" : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"} group flex items-center px-3 py-2 text-sm font-medium rounded-md`}
           >

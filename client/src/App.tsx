@@ -15,6 +15,8 @@ import Calendar from "@/pages/calendar";
 import Analytics from "@/pages/analytics";
 import Contacts from "@/pages/contacts";
 import Settings from "@/pages/settings";
+import InterviewPrep from "@/pages/interview-prep";
+import InterviewSession from "@/pages/interview-session";
 
 function Router() {
   return (
@@ -30,6 +32,8 @@ function Router() {
         <Route path="/analytics" component={Analytics} />
         <Route path="/contacts" component={Contacts} />
         <Route path="/settings" component={Settings} />
+        <Route path="/interview-prep" component={InterviewPrep} />
+        <Route path="/interview-session/:id" component={InterviewSession} />
         <Route component={NotFound} />
       </Switch>
     </MainLayout>

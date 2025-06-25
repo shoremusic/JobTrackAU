@@ -4,7 +4,8 @@ import { storage } from "./storage";
 import { z } from "zod";
 import { 
   insertJobSchema, insertCvSchema, insertContactSchema, 
-  insertEventSchema, insertTagSchema, insertAiContentSchema
+  insertEventSchema, insertTagSchema, insertAiContentSchema,
+  insertInterviewSessionSchema, insertInterviewQuestionSchema, insertQuestionTemplateSchema
 } from "@shared/schema";
 import multer from "multer";
 import path from "path";
