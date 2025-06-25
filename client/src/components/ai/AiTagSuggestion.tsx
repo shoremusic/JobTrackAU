@@ -37,8 +37,9 @@ const AiTagSuggestion: React.FC<AiTagSuggestionProps> = ({ jobDescription, onSug
 
     try {
       const suggestedTags = await suggestTags(jobDescription);
+      console.log('Suggested tags response:', suggestedTags);
       
-      if (suggestedTags.length > 0) {
+      if (suggestedTags && suggestedTags.length > 0) {
         onSuggest(suggestedTags);
         toast({
           title: 'Tags Suggested',

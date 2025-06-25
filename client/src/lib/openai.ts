@@ -48,11 +48,11 @@ export const suggestTags = async (jobDescription: string): Promise<string[]> => 
         messages: [
           {
             role: "system",
-            content: "You are a helpful assistant that extracts relevant skills, industry, experience level, and other pertinent tags from job descriptions. Return an array of tags as JSON."
+            content: "You are a helpful assistant that extracts relevant skills, industry, experience level, and other pertinent tags from job descriptions. Return a JSON object with a 'tags' property containing an array of strings."
           },
           {
             role: "user",
-            content: `Extract relevant skills, industry, experience level, and other pertinent tags from this job description. Return ONLY an array of tags (no explanations needed): ${jobDescription}`
+            content: `Extract relevant skills, industry, experience level, and other pertinent tags from this job description. Return as JSON with format: {"tags": ["tag1", "tag2", "tag3"]}. Job description: ${jobDescription}`
           }
         ],
         response_format: { type: "json_object" }
@@ -72,7 +72,17 @@ export const suggestTags = async (jobDescription: string): Promise<string[]> => 
     }
 
     const parsedContent = JSON.parse(content);
-    return Array.isArray(parsedContent.tags) ? parsedContent.tags : [];
+    console.log('Parsed OpenAI response:', parsedContent);
+    
+    // Handle different response formats
+    if (Array.isArray(parsedContent.tags)) {
+      return parsedContent.tags;
+    } else if (Array.isArray(parsedContent)) {
+      return parsedContent;
+    } else {
+      console.warn('Unexpected response format from OpenAI:', parsedContent);
+      return [];
+    }
     
   } catch (error) {
     console.error('Error suggesting tags:', error);
@@ -325,18 +335,20 @@ export const generateCoverLetter = async (input: CoverLetterInput): Promise<stri
 
 // Save AI content through the backend API
 export const saveAIContent = async (jobId: number, type: string, content: string): Promise<void> => {
-  await apiRequest('POST', '/api/ai-content', {
-    jobId,
-    type,
-    content
+  await apiRequest('/api/ai-content', {
+    method: 'POST',
+    body: JSON.stringify({
+      jobId,
+      type,
+      content
+    })
   });
 };
 
 // Get AI content from the backend
 export const getAIContent = async (jobId: number, type: string): Promise<string | null> => {
   try {
-    const res = await apiRequest('GET', `/api/ai-content/job/${jobId}/type/${type}`);
-    const data = await res.json();
+    const data = await apiRequest(`/api/ai-content/job/${jobId}/type/${type}`);
     return data.content;
   } catch (error) {
     console.error(`Error fetching ${type} for job ${jobId}:`, error);

@@ -604,7 +604,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.json(updated);
       }
       
-      // Create new content
+      // Create new content - timestamp is handled in storage layer
       const aiContent = await storage.createAIContent(validated);
       res.status(201).json(aiContent);
     } catch (error) {

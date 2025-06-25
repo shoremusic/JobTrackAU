@@ -116,7 +116,7 @@ export const aiContent = pgTable("ai_content", {
   cvId: integer("cv_id").references(() => cvs.id),
   type: text("type").notNull(), // "summary", "tags", "analysis", "coverLetter"
   content: text("content").notNull(),
-  createdAt: timestamp("created_at").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
   userId: integer("user_id").references(() => users.id),
 });
 
