@@ -77,8 +77,8 @@ const CvUpload: React.FC<CvUploadProps> = ({ onSuccess }) => {
         setUploadProgress(100);
 
         if (!response.ok) {
-          const errorText = await response.text();
-          throw new Error(errorText || response.statusText);
+          const errorData = await response.json().catch(() => ({ message: response.statusText }));
+          throw new Error(errorData.message || response.statusText);
         }
 
         return await response.json();
@@ -125,7 +125,7 @@ const CvUpload: React.FC<CvUploadProps> = ({ onSuccess }) => {
               <FormControl>
                 <Input
                   type="file"
-                  accept=".pdf,.docx"
+                  accept=".pdf,.docx,.doc"
                   onChange={(e) => onChange(e.target.files)}
                   disabled={isUploading}
                   {...rest}

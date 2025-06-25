@@ -370,14 +370,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "No file uploaded" });
       }
       
-      // Read file content
-      const fileContent = fs.readFileSync(req.file.path, 'utf8');
+      console.log('Uploaded file info:', {
+        originalname: req.file.originalname,
+        mimetype: req.file.mimetype,
+        size: req.file.size,
+        path: req.file.path
+      });
       
-      // Prepare CV data
+      // For now, we'll store basic file metadata without parsing content
+      // In the future, we can add text extraction for PDF/DOCX if needed
       const cvData = {
         filename: req.file.originalname,
         version: req.body.version || req.file.originalname,
-        content: fileContent
+        content: `File uploaded: ${req.file.originalname} (${req.file.size} bytes)`
       };
       
       const validated = insertCvSchema.parse(cvData);
@@ -388,6 +393,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.status(201).json(cv);
     } catch (error) {
+      console.error('CV upload error:', error);
+      
       // Clean up temp file if exists
       if (req.file && fs.existsSync(req.file.path)) {
         fs.unlinkSync(req.file.path);
