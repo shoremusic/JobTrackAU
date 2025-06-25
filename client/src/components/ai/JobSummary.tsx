@@ -17,6 +17,8 @@ const JobSummary: React.FC<JobSummaryProps> = ({ job }) => {
   const [summary, setSummary] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isEdited, setIsEdited] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
   
@@ -31,6 +33,7 @@ const JobSummary: React.FC<JobSummaryProps> = ({ job }) => {
           const existingSummary = await getAIContent(job.id, 'summary');
           if (existingSummary) {
             setSummary(existingSummary);
+            setIsEdited(false);
           }
         } catch (error) {
           console.error('Error fetching summary:', error);
@@ -60,13 +63,11 @@ const JobSummary: React.FC<JobSummaryProps> = ({ job }) => {
     try {
       const generatedSummary = await generateJobSummary(job.jobDescription);
       setSummary(generatedSummary);
-      
-      // Save the summary to the backend
-      await saveAIContent(job.id, 'summary', generatedSummary);
+      setIsEdited(true); // Mark as edited but not saved
       
       toast({
         title: 'Summary Generated',
-        description: 'Job summary has been generated successfully.',
+        description: 'Job summary has been generated. Click Save to persist it.',
       });
     } catch (error) {
       console.error('Error generating summary:', error);
@@ -78,6 +79,30 @@ const JobSummary: React.FC<JobSummaryProps> = ({ job }) => {
       });
     } finally {
       setIsGenerating(false);
+    }
+  };
+
+  const handleSaveSummary = async () => {
+    if (!summary) return;
+
+    setIsSaving(true);
+    try {
+      await saveAIContent(job.id, 'summary', summary);
+      setIsEdited(false);
+      
+      toast({
+        title: 'Summary Saved',
+        description: 'Job summary has been saved successfully.',
+      });
+    } catch (error) {
+      console.error('Error saving summary:', error);
+      toast({
+        title: 'Error',
+        description: `Failed to save summary: ${(error as Error).message}`,
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -121,8 +146,42 @@ const JobSummary: React.FC<JobSummaryProps> = ({ job }) => {
             <Skeleton className="h-4 w-3/4" />
           </div>
         ) : summary ? (
-          <div className="prose prose-sm max-w-none">
-            <p className="whitespace-pre-line">{summary}</p>
+          <div className="space-y-4">
+            <div className="prose prose-sm max-w-none">
+              <p className="whitespace-pre-line">{summary}</p>
+            </div>
+            {isEdited && (
+              <div className="flex gap-2 pt-2 border-t">
+                <Button 
+                  onClick={handleSaveSummary}
+                  disabled={isSaving}
+                  size="sm"
+                >
+                  {isSaving ? (
+                    <>
+                      <span className="material-icons animate-spin mr-1 text-sm">refresh</span>
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      <span className="material-icons mr-1 text-sm">save</span>
+                      Save Summary
+                    </>
+                  )}
+                </Button>
+                <Button 
+                  variant="outline"
+                  onClick={() => {
+                    setSummary(null);
+                    setIsEdited(false);
+                  }}
+                  disabled={isSaving}
+                  size="sm"
+                >
+                  Cancel
+                </Button>
+              </div>
+            )}
           </div>
         ) : (
           <div className="text-center py-6">
