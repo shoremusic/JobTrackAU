@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { formatDistanceToNow } from 'date-fns';
 import { JobWithTags } from '@shared/schema';
 import { Link } from 'wouter';
+import CompanyLogo from '../ui/company-logo';
 
 interface JobCardProps {
   job: JobWithTags;

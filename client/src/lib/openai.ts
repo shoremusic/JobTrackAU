@@ -335,18 +335,20 @@ export const generateCoverLetter = async (input: CoverLetterInput): Promise<stri
 
 // Save AI content through the backend API
 export const saveAIContent = async (jobId: number, type: string, content: string): Promise<void> => {
-  await apiRequest('POST', '/api/ai-content', {
+  const response = await apiRequest('POST', '/api/ai-content', {
     jobId,
     type,
     content
   });
+  await response.json();
 };
 
 // Get AI content from the backend
 export const getAIContent = async (jobId: number, type: string): Promise<string | null> => {
   try {
-    console.log(`Requesting AI content: /api/ai-content/job/${jobId}/type/${type}`);
-    const data = await apiRequest(`/api/ai-content/job/${jobId}/type/${type}`);
+    console.log(`Requesting AI content: GET /api/ai-content/job/${jobId}/type/${type}`);
+    const response = await apiRequest('GET', `/api/ai-content/job/${jobId}/type/${type}`);
+    const data = await response.json();
     console.log('AI content response:', data);
     return data.content || null;
   } catch (error) {

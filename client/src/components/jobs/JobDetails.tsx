@@ -17,6 +17,7 @@ import JobForm from './JobForm';
 import JobSummary from '../ai/JobSummary';
 import SuitabilityAnalysis from '../ai/SuitabilityAnalysis';
 import CoverLetterGenerator from '../ai/CoverLetterGenerator';
+import CompanyLogo from '../ui/company-logo';
 
 interface JobDetailsProps {
   jobId: number;

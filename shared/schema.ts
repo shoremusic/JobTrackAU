@@ -31,6 +31,7 @@ export const jobs = pgTable("jobs", {
   cvId: integer("cv_id").references(() => cvs.id),
   notes: text("notes"),
   userId: integer("user_id").references(() => users.id),
+  companyLogo: text("company_logo"), // URL to company logo
 });
 
 export const insertJobSchema = createInsertSchema(jobs).omit({
@@ -86,6 +87,7 @@ export const contacts = pgTable("contacts", {
   linkedinUrl: text("linkedin_url"),
   notes: text("notes"),
   userId: integer("user_id").references(() => users.id),
+  companyLogo: text("company_logo"), // URL to company logo
 });
 
 export const insertContactSchema = createInsertSchema(contacts).omit({
