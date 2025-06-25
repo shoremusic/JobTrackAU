@@ -759,7 +759,15 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUpcomingEvents(limit: number): Promise<Event[]> {
-    return await db.select().from(events).limit(limit);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    return await db
+      .select()
+      .from(events)
+      .where(gte(events.date, today.toISOString()))
+      .orderBy(events.date)
+      .limit(limit);
   }
 
   async getEvent(id: number): Promise<Event | undefined> {

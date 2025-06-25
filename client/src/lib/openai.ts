@@ -335,13 +335,10 @@ export const generateCoverLetter = async (input: CoverLetterInput): Promise<stri
 
 // Save AI content through the backend API
 export const saveAIContent = async (jobId: number, type: string, content: string): Promise<void> => {
-  await apiRequest('/api/ai-content', {
-    method: 'POST',
-    body: JSON.stringify({
-      jobId,
-      type,
-      content
-    })
+  await apiRequest('POST', '/api/ai-content', {
+    jobId,
+    type,
+    content
   });
 };
 

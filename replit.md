@@ -126,6 +126,9 @@ Preferred communication style: Simple, everyday language.
 ✓ Added mock interview scenarios with question management
 ✓ Created session tracking and progress monitoring
 ✓ Built interactive interview practice interface
+✓ Fixed AI content creation database constraints with proper timestamp handling
+✓ Resolved AI Insights Job Summary superficial error by correcting API request format
+✓ Fixed Calendar page loading issue by adding missing database query imports
 
 ## Changelog
 
