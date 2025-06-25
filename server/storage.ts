@@ -1,8 +1,11 @@
 import {
   User, InsertUser, Job, InsertJob, Tag, InsertTag, 
   JobTag, InsertJobTag, CV, InsertCV, Contact, InsertContact,
-  Event, InsertEvent, AIContent, InsertAIContent, JobWithTags
+  Event, InsertEvent, AIContent, InsertAIContent, JobWithTags,
+  users, jobs, tags, jobTags, cvs, contacts, events, aiContent
 } from "@shared/schema";
+import { db } from "./db";
+import { eq, desc, asc, and, gte, count, sql } from "drizzle-orm";
 
 // Define the storage interface
 export interface IStorage {
@@ -510,4 +513,334 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+// Database Storage Implementation
+export class DatabaseStorage implements IStorage {
+  async getUser(id: number): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const [user] = await db.insert(users).values(insertUser).returning();
+    return user;
+  }
+
+  async getJobs(): Promise<Job[]> {
+    return await db.select().from(jobs).orderBy(desc(jobs.dateFound));
+  }
+
+  async getJobsWithTags(): Promise<JobWithTags[]> {
+    const jobsData = await db.select().from(jobs).orderBy(desc(jobs.dateFound));
+    const result: JobWithTags[] = [];
+    
+    for (const job of jobsData) {
+      const jobTagsData = await db
+        .select({ tag: tags })
+        .from(jobTags)
+        .innerJoin(tags, eq(jobTags.tagId, tags.id))
+        .where(eq(jobTags.jobId, job.id));
+      
+      result.push({
+        ...job,
+        tags: jobTagsData.map(jt => jt.tag)
+      });
+    }
+    
+    return result;
+  }
+
+  async getJob(id: number): Promise<Job | undefined> {
+    const [job] = await db.select().from(jobs).where(eq(jobs.id, id));
+    return job || undefined;
+  }
+
+  async getJobWithTags(id: number): Promise<JobWithTags | undefined> {
+    const [job] = await db.select().from(jobs).where(eq(jobs.id, id));
+    if (!job) return undefined;
+    
+    const jobTagsData = await db
+      .select({ tag: tags })
+      .from(jobTags)
+      .innerJoin(tags, eq(jobTags.tagId, tags.id))
+      .where(eq(jobTags.jobId, job.id));
+    
+    return {
+      ...job,
+      tags: jobTagsData.map(jt => jt.tag)
+    };
+  }
+
+  async createJob(insertJob: InsertJob): Promise<Job> {
+    const [job] = await db.insert(jobs).values(insertJob).returning();
+    return job;
+  }
+
+  async updateJob(id: number, updateData: Partial<InsertJob>): Promise<Job | undefined> {
+    const [job] = await db.update(jobs).set(updateData).where(eq(jobs.id, id)).returning();
+    return job || undefined;
+  }
+
+  async deleteJob(id: number): Promise<boolean> {
+    // First delete related job tags
+    await db.delete(jobTags).where(eq(jobTags.jobId, id));
+    // Then delete the job
+    const result = await db.delete(jobs).where(eq(jobs.id, id));
+    return result.rowCount > 0;
+  }
+
+  async getJobsByStatus(status: string): Promise<Job[]> {
+    return await db.select().from(jobs).where(eq(jobs.status, status));
+  }
+
+  async getJobsByStatusWithTags(status: string): Promise<JobWithTags[]> {
+    const jobsData = await db.select().from(jobs).where(eq(jobs.status, status));
+    const result: JobWithTags[] = [];
+    
+    for (const job of jobsData) {
+      const jobTagsData = await db
+        .select({ tag: tags })
+        .from(jobTags)
+        .innerJoin(tags, eq(jobTags.tagId, tags.id))
+        .where(eq(jobTags.jobId, job.id));
+      
+      result.push({
+        ...job,
+        tags: jobTagsData.map(jt => jt.tag)
+      });
+    }
+    
+    return result;
+  }
+
+  async getRecentJobs(limit: number): Promise<JobWithTags[]> {
+    const jobsData = await db.select().from(jobs).orderBy(desc(jobs.dateFound)).limit(limit);
+    const result: JobWithTags[] = [];
+    
+    for (const job of jobsData) {
+      const jobTagsData = await db
+        .select({ tag: tags })
+        .from(jobTags)
+        .innerJoin(tags, eq(jobTags.tagId, tags.id))
+        .where(eq(jobTags.jobId, job.id));
+      
+      result.push({
+        ...job,
+        tags: jobTagsData.map(jt => jt.tag)
+      });
+    }
+    
+    return result;
+  }
+
+  async getTags(): Promise<Tag[]> {
+    return await db.select().from(tags).orderBy(asc(tags.name));
+  }
+
+  async getTag(id: number): Promise<Tag | undefined> {
+    const [tag] = await db.select().from(tags).where(eq(tags.id, id));
+    return tag || undefined;
+  }
+
+  async getTagByName(name: string): Promise<Tag | undefined> {
+    const [tag] = await db.select().from(tags).where(eq(tags.name, name));
+    return tag || undefined;
+  }
+
+  async createTag(insertTag: InsertTag): Promise<Tag> {
+    const [tag] = await db.insert(tags).values(insertTag).returning();
+    return tag;
+  }
+
+  async getJobTags(jobId: number): Promise<Tag[]> {
+    const jobTagsData = await db
+      .select({ tag: tags })
+      .from(jobTags)
+      .innerJoin(tags, eq(jobTags.tagId, tags.id))
+      .where(eq(jobTags.jobId, jobId));
+    
+    return jobTagsData.map(jt => jt.tag);
+  }
+
+  async addTagToJob(jobId: number, tagId: number): Promise<void> {
+    await db.insert(jobTags).values({ jobId, tagId });
+  }
+
+  async removeTagFromJob(jobId: number, tagId: number): Promise<void> {
+    await db.delete(jobTags).where(and(eq(jobTags.jobId, jobId), eq(jobTags.tagId, tagId)));
+  }
+
+  async getCVs(): Promise<CV[]> {
+    return await db.select().from(cvs).orderBy(desc(cvs.createdAt));
+  }
+
+  async getCV(id: number): Promise<CV | undefined> {
+    const [cv] = await db.select().from(cvs).where(eq(cvs.id, id));
+    return cv || undefined;
+  }
+
+  async createCV(insertCV: InsertCV): Promise<CV> {
+    const [cv] = await db.insert(cvs).values(insertCV).returning();
+    return cv;
+  }
+
+  async updateCV(id: number, updateData: Partial<InsertCV>): Promise<CV | undefined> {
+    const [cv] = await db.update(cvs).set(updateData).where(eq(cvs.id, id)).returning();
+    return cv || undefined;
+  }
+
+  async deleteCV(id: number): Promise<boolean> {
+    const result = await db.delete(cvs).where(eq(cvs.id, id));
+    return result.rowCount > 0;
+  }
+
+  async getContacts(): Promise<Contact[]> {
+    return await db.select().from(contacts).orderBy(asc(contacts.name));
+  }
+
+  async getContact(id: number): Promise<Contact | undefined> {
+    const [contact] = await db.select().from(contacts).where(eq(contacts.id, id));
+    return contact || undefined;
+  }
+
+  async createContact(insertContact: InsertContact): Promise<Contact> {
+    const [contact] = await db.insert(contacts).values(insertContact).returning();
+    return contact;
+  }
+
+  async updateContact(id: number, updateData: Partial<InsertContact>): Promise<Contact | undefined> {
+    const [contact] = await db.update(contacts).set(updateData).where(eq(contacts.id, id)).returning();
+    return contact || undefined;
+  }
+
+  async deleteContact(id: number): Promise<boolean> {
+    const result = await db.delete(contacts).where(eq(contacts.id, id));
+    return result.rowCount > 0;
+  }
+
+  async getEvents(): Promise<Event[]> {
+    return await db.select().from(events).orderBy(asc(events.date));
+  }
+
+  async getEventsForJob(jobId: number): Promise<Event[]> {
+    return await db.select().from(events).where(eq(events.jobId, jobId)).orderBy(asc(events.date));
+  }
+
+  async getUpcomingEvents(limit: number): Promise<Event[]> {
+    const now = new Date();
+    return await db
+      .select()
+      .from(events)
+      .where(gte(events.date, now.toISOString()))
+      .orderBy(asc(events.date))
+      .limit(limit);
+  }
+
+  async getEvent(id: number): Promise<Event | undefined> {
+    const [event] = await db.select().from(events).where(eq(events.id, id));
+    return event || undefined;
+  }
+
+  async createEvent(insertEvent: InsertEvent): Promise<Event> {
+    const [event] = await db.insert(events).values(insertEvent).returning();
+    return event;
+  }
+
+  async updateEvent(id: number, updateData: Partial<InsertEvent>): Promise<Event | undefined> {
+    const [event] = await db.update(events).set(updateData).where(eq(events.id, id)).returning();
+    return event || undefined;
+  }
+
+  async deleteEvent(id: number): Promise<boolean> {
+    const result = await db.delete(events).where(eq(events.id, id));
+    return result.rowCount > 0;
+  }
+
+  async getAIContent(jobId: number, type: string): Promise<AIContent | undefined> {
+    const [content] = await db
+      .select()
+      .from(aiContent)
+      .where(and(eq(aiContent.jobId, jobId), eq(aiContent.type, type)));
+    return content || undefined;
+  }
+
+  async createAIContent(insertAIContent: InsertAIContent): Promise<AIContent> {
+    const [content] = await db.insert(aiContent).values(insertAIContent).returning();
+    return content;
+  }
+
+  async updateAIContent(id: number, updateData: Partial<InsertAIContent>): Promise<AIContent | undefined> {
+    const [content] = await db.update(aiContent).set(updateData).where(eq(aiContent.id, id)).returning();
+    return content || undefined;
+  }
+
+  async getJobCountsByStatus(): Promise<{status: string, count: number}[]> {
+    const result = await db
+      .select({
+        status: jobs.status,
+        count: count(jobs.id)
+      })
+      .from(jobs)
+      .groupBy(jobs.status);
+    
+    return result.map(r => ({ status: r.status, count: Number(r.count) }));
+  }
+
+  async getApplicationsOverTime(days: number): Promise<{date: string, count: number}[]> {
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - days);
+    
+    const result = await db
+      .select({
+        date: sql<string>`DATE(${jobs.dateApplied})`,
+        count: count(jobs.id)
+      })
+      .from(jobs)
+      .where(and(
+        gte(jobs.dateApplied, startDate.toISOString()),
+        eq(jobs.status, 'applied')
+      ))
+      .groupBy(sql`DATE(${jobs.dateApplied})`)
+      .orderBy(sql`DATE(${jobs.dateApplied})`);
+    
+    return result.map(r => ({ date: r.date, count: Number(r.count) }));
+  }
+
+  async getTagDistribution(): Promise<{tag: string, count: number}[]> {
+    const result = await db
+      .select({
+        tag: tags.name,
+        count: count(jobTags.id)
+      })
+      .from(tags)
+      .leftJoin(jobTags, eq(tags.id, jobTags.tagId))
+      .groupBy(tags.name)
+      .orderBy(desc(count(jobTags.id)));
+    
+    return result.map(r => ({ tag: r.tag, count: Number(r.count) }));
+  }
+
+  async getApplicationSourceDistribution(): Promise<{source: string, count: number}[]> {
+    const result = await db
+      .select({
+        source: jobs.source,
+        count: count(jobs.id)
+      })
+      .from(jobs)
+      .groupBy(jobs.source);
+    
+    return result.map(r => ({ source: r.source || 'Unknown', count: Number(r.count) }));
+  }
+
+  async getAverageTimeInStatus(): Promise<{status: string, avgDays: number}[]> {
+    // This is a complex query that would require tracking status changes
+    // For now, return empty array - can be implemented later with audit log
+    return [];
+  }
+}
+
+export const storage = new DatabaseStorage();
