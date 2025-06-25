@@ -382,7 +382,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const cvData = {
         filename: req.file.originalname,
         version: req.body.version || req.file.originalname,
-        content: `File uploaded: ${req.file.originalname} (${req.file.size} bytes)`
+        content: `File uploaded: ${req.file.originalname} (${req.file.size} bytes)`,
+        uploadDate: new Date()
       };
       
       const validated = insertCvSchema.parse(cvData);

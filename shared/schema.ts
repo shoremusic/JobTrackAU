@@ -72,7 +72,6 @@ export const cvs = pgTable("cvs", {
 
 export const insertCvSchema = createInsertSchema(cvs).omit({
   id: true,
-  uploadDate: true,
   userId: true,
 });
 
