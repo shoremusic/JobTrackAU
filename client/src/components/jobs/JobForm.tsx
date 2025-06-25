@@ -412,8 +412,8 @@ const JobForm: React.FC<JobFormProps> = ({
               <FormItem className="sm:col-span-6">
                 <FormLabel>Associated CV</FormLabel>
                 <Select
-                  onValueChange={(value) => field.onChange(parseInt(value))}
-                  defaultValue={field.value?.toString()}
+                  onValueChange={(value) => field.onChange(value === "none" ? null : parseInt(value))}
+                  defaultValue={field.value?.toString() || "none"}
                 >
                   <FormControl>
                     <SelectTrigger>
@@ -421,7 +421,7 @@ const JobForm: React.FC<JobFormProps> = ({
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="">None</SelectItem>
+                    <SelectItem value="none">None</SelectItem>
                     {cvs?.map((cv: any) => (
                       <SelectItem key={cv.id} value={cv.id.toString()}>
                         {cv.filename}
