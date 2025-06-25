@@ -531,11 +531,11 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getJobs(): Promise<Job[]> {
-    return await db.select().from(jobs).orderBy(desc(jobs.dateFound));
+    return await db.select().from(jobs);
   }
 
   async getJobsWithTags(): Promise<JobWithTags[]> {
-    const jobsData = await db.select().from(jobs).orderBy(desc(jobs.dateFound));
+    const jobsData = await db.select().from(jobs);
     const result: JobWithTags[] = [];
     
     for (const job of jobsData) {
@@ -618,7 +618,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getRecentJobs(limit: number): Promise<JobWithTags[]> {
-    const jobsData = await db.select().from(jobs).orderBy(desc(jobs.dateFound)).limit(limit);
+    const jobsData = await db.select().from(jobs).limit(limit);
     const result: JobWithTags[] = [];
     
     for (const job of jobsData) {
@@ -638,7 +638,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getTags(): Promise<Tag[]> {
-    return await db.select().from(tags).orderBy(asc(tags.name));
+    return await db.select().from(tags);
   }
 
   async getTag(id: number): Promise<Tag | undefined> {
@@ -675,7 +675,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getCVs(): Promise<CV[]> {
-    return await db.select().from(cvs).orderBy(desc(cvs.createdAt));
+    return await db.select().from(cvs);
   }
 
   async getCV(id: number): Promise<CV | undefined> {
@@ -699,7 +699,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getContacts(): Promise<Contact[]> {
-    return await db.select().from(contacts).orderBy(asc(contacts.name));
+    return await db.select().from(contacts);
   }
 
   async getContact(id: number): Promise<Contact | undefined> {
@@ -723,21 +723,15 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getEvents(): Promise<Event[]> {
-    return await db.select().from(events).orderBy(asc(events.date));
+    return await db.select().from(events);
   }
 
   async getEventsForJob(jobId: number): Promise<Event[]> {
-    return await db.select().from(events).where(eq(events.jobId, jobId)).orderBy(asc(events.date));
+    return await db.select().from(events).where(eq(events.jobId, jobId));
   }
 
   async getUpcomingEvents(limit: number): Promise<Event[]> {
-    const now = new Date();
-    return await db
-      .select()
-      .from(events)
-      .where(gte(events.date, now.toISOString()))
-      .orderBy(asc(events.date))
-      .limit(limit);
+    return await db.select().from(events).limit(limit);
   }
 
   async getEvent(id: number): Promise<Event | undefined> {
@@ -779,61 +773,63 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getJobCountsByStatus(): Promise<{status: string, count: number}[]> {
-    const result = await db
-      .select({
-        status: jobs.status,
-        count: count(jobs.id)
-      })
-      .from(jobs)
-      .groupBy(jobs.status);
+    const allJobs = await db.select().from(jobs);
+    const statusCounts: Record<string, number> = {};
     
-    return result.map(r => ({ status: r.status, count: Number(r.count) }));
+    allJobs.forEach(job => {
+      statusCounts[job.status] = (statusCounts[job.status] || 0) + 1;
+    });
+    
+    return Object.entries(statusCounts).map(([status, count]) => ({ status, count }));
   }
 
   async getApplicationsOverTime(days: number): Promise<{date: string, count: number}[]> {
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - days);
     
-    const result = await db
-      .select({
-        date: sql<string>`DATE(${jobs.dateApplied})`,
-        count: count(jobs.id)
-      })
+    const appliedJobs = await db
+      .select()
       .from(jobs)
-      .where(and(
-        gte(jobs.dateApplied, startDate.toISOString()),
-        eq(jobs.status, 'applied')
-      ))
-      .groupBy(sql`DATE(${jobs.dateApplied})`)
-      .orderBy(sql`DATE(${jobs.dateApplied})`);
+      .where(eq(jobs.status, 'applied'));
     
-    return result.map(r => ({ date: r.date, count: Number(r.count) }));
+    const dateCounts: Record<string, number> = {};
+    
+    appliedJobs.forEach(job => {
+      if (job.dateApplied) {
+        const date = new Date(job.dateApplied).toISOString().split('T')[0];
+        if (new Date(job.dateApplied) >= startDate) {
+          dateCounts[date] = (dateCounts[date] || 0) + 1;
+        }
+      }
+    });
+    
+    return Object.entries(dateCounts).map(([date, count]) => ({ date, count }));
   }
 
   async getTagDistribution(): Promise<{tag: string, count: number}[]> {
-    const result = await db
-      .select({
-        tag: tags.name,
-        count: count(jobTags.id)
-      })
-      .from(tags)
-      .leftJoin(jobTags, eq(tags.id, jobTags.tagId))
-      .groupBy(tags.name)
-      .orderBy(desc(count(jobTags.id)));
+    const allTags = await db.select().from(tags);
+    const allJobTags = await db.select().from(jobTags);
     
-    return result.map(r => ({ tag: r.tag, count: Number(r.count) }));
+    const tagCounts: Record<string, number> = {};
+    
+    allTags.forEach(tag => {
+      const count = allJobTags.filter(jt => jt.tagId === tag.id).length;
+      tagCounts[tag.name] = count;
+    });
+    
+    return Object.entries(tagCounts).map(([tag, count]) => ({ tag, count }));
   }
 
   async getApplicationSourceDistribution(): Promise<{source: string, count: number}[]> {
-    const result = await db
-      .select({
-        source: jobs.source,
-        count: count(jobs.id)
-      })
-      .from(jobs)
-      .groupBy(jobs.source);
+    const allJobs = await db.select().from(jobs);
+    const sourceCounts: Record<string, number> = {};
     
-    return result.map(r => ({ source: r.source || 'Unknown', count: Number(r.count) }));
+    allJobs.forEach(job => {
+      const source = job.source || 'Unknown';
+      sourceCounts[source] = (sourceCounts[source] || 0) + 1;
+    });
+    
+    return Object.entries(sourceCounts).map(([source, count]) => ({ source, count }));
   }
 
   async getAverageTimeInStatus(): Promise<{status: string, avgDays: number}[]> {
