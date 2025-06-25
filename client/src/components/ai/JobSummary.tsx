@@ -29,14 +29,20 @@ const JobSummary: React.FC<JobSummaryProps> = ({ job }) => {
     const fetchSummary = async () => {
       if (job.id) {
         setIsLoading(true);
+        setError(null);
         try {
+          console.log('Fetching summary for job ID:', job.id);
           const existingSummary = await getAIContent(job.id, 'summary');
+          console.log('Fetched summary:', existingSummary);
           if (existingSummary) {
             setSummary(existingSummary);
             setIsEdited(false);
+          } else {
+            setSummary(null);
           }
         } catch (error) {
           console.error('Error fetching summary:', error);
+          setError(`Failed to load existing summary: ${(error as Error).message}`);
         } finally {
           setIsLoading(false);
         }
@@ -87,8 +93,13 @@ const JobSummary: React.FC<JobSummaryProps> = ({ job }) => {
 
     setIsSaving(true);
     try {
+      console.log('Saving summary for job ID:', job.id);
       await saveAIContent(job.id, 'summary', summary);
       setIsEdited(false);
+      
+      // Immediately verify the save worked by fetching
+      const savedSummary = await getAIContent(job.id, 'summary');
+      console.log('Verification - saved summary:', savedSummary);
       
       toast({
         title: 'Summary Saved',

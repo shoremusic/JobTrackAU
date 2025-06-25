@@ -345,10 +345,16 @@ export const saveAIContent = async (jobId: number, type: string, content: string
 // Get AI content from the backend
 export const getAIContent = async (jobId: number, type: string): Promise<string | null> => {
   try {
+    console.log(`Requesting AI content: /api/ai-content/job/${jobId}/type/${type}`);
     const data = await apiRequest(`/api/ai-content/job/${jobId}/type/${type}`);
-    return data.content;
+    console.log('AI content response:', data);
+    return data.content || null;
   } catch (error) {
     console.error(`Error fetching ${type} for job ${jobId}:`, error);
-    return null;
+    // If it's a 404, that's normal (no content exists yet)
+    if (error.message && error.message.includes('404')) {
+      return null;
+    }
+    throw error;
   }
 };
