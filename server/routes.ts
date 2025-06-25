@@ -59,7 +59,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post(`${apiRouter}/jobs`, async (req, res) => {
     try {
-      const validated = insertJobSchema.parse(req.body);
+      // Handle date formatting for PostgreSQL
+      const jobData = { ...req.body };
+      
+      // Function to parse date strings properly
+      const parseDate = (dateStr: string) => {
+        if (!dateStr || dateStr.trim() === '') return null;
+        
+        // If it's already in YYYY-MM-DD format, use it directly
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+          return dateStr;
+        }
+        
+        // Handle DD/MM/YYYY format (assuming this is the intended format)
+        if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(dateStr)) {
+          const [day, month, year] = dateStr.split('/');
+          return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+        }
+        
+        // Try standard Date parsing as fallback
+        const date = new Date(dateStr);
+        if (!isNaN(date.getTime())) {
+          return date.toISOString().split('T')[0];
+        }
+        
+        return null;
+      };
+      
+      if (jobData.dateFound) {
+        const parsedDate = parseDate(jobData.dateFound);
+        if (parsedDate) {
+          jobData.dateFound = parsedDate;
+        }
+      }
+      if (jobData.dateApplied && jobData.dateApplied !== '') {
+        const parsedDate = parseDate(jobData.dateApplied);
+        jobData.dateApplied = parsedDate;
+      } else {
+        jobData.dateApplied = null;
+      }
+      
+      const validated = insertJobSchema.parse(jobData);
       const job = await storage.createJob(validated);
       
       // Handle tags if provided
@@ -92,9 +132,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Job not found" });
       }
       
+      // Handle date formatting for PostgreSQL
+      const jobData = { ...req.body };
+      
+      // Function to parse date strings properly
+      const parseDate = (dateStr: string) => {
+        if (!dateStr || dateStr.trim() === '') return null;
+        
+        // If it's already in YYYY-MM-DD format, use it directly
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+          return dateStr;
+        }
+        
+        // Handle DD/MM/YYYY format (assuming this is the intended format)
+        if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(dateStr)) {
+          const [day, month, year] = dateStr.split('/');
+          return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+        }
+        
+        // Try standard Date parsing as fallback
+        const date = new Date(dateStr);
+        if (!isNaN(date.getTime())) {
+          return date.toISOString().split('T')[0];
+        }
+        
+        return null;
+      };
+      
+      if (jobData.dateFound) {
+        const parsedDate = parseDate(jobData.dateFound);
+        if (parsedDate) {
+          jobData.dateFound = parsedDate;
+        }
+      }
+      if (jobData.dateApplied !== undefined) {
+        if (jobData.dateApplied && jobData.dateApplied !== '') {
+          const parsedDate = parseDate(jobData.dateApplied);
+          jobData.dateApplied = parsedDate;
+        } else {
+          jobData.dateApplied = null;
+        }
+      }
+      
       // Validate only the fields provided in the request body
       const partialSchema = insertJobSchema.partial();
-      const validated = partialSchema.parse(req.body);
+      const validated = partialSchema.parse(jobData);
       
       const updatedJob = await storage.updateJob(id, validated);
       
