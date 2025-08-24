@@ -10,6 +10,10 @@ import { apiRequest, queryClient } from '@/lib/queryClient';
 import { InterviewSessionWithQuestions, InterviewQuestion } from '@shared/schema';
 import InterviewTimer from '@/components/interview/InterviewTimer';
 import QuestionNavigation from '@/components/interview/QuestionNavigation';
+import VoiceRecorder from '@/components/interview/VoiceRecorder';
+import ProgressTracker from '@/components/interview/ProgressTracker';
+import AIFeedbackPanel from '@/components/interview/AIFeedbackPanel';
+import { AnswerFeedback } from '@/lib/openai';
 
 export default function InterviewSessionPage() {
   const [, params] = useRoute('/interview-session/:id');
@@ -20,6 +24,8 @@ export default function InterviewSessionPage() {
   const [userAnswer, setUserAnswer] = useState('');
   const [isRecording, setIsRecording] = useState(false);
   const [sessionStartTime, setSessionStartTime] = useState<Date | null>(null);
+  const [showAIFeedback, setShowAIFeedback] = useState(false);
+  const [questionScores, setQuestionScores] = useState<{[key: number]: number}>({});
 
   const { data: session, isLoading } = useQuery<InterviewSessionWithQuestions>({
     queryKey: ['/api/interview-sessions', sessionId],
@@ -138,6 +144,7 @@ export default function InterviewSessionPage() {
     if (currentQuestionIndex < (session.questions?.length || 0) - 1) {
       handleSaveAnswer();
       setCurrentQuestionIndex(currentQuestionIndex + 1);
+      setShowAIFeedback(false);
     }
   };
 
@@ -145,8 +152,33 @@ export default function InterviewSessionPage() {
     if (currentQuestionIndex > 0) {
       handleSaveAnswer();
       setCurrentQuestionIndex(currentQuestionIndex - 1);
+      setShowAIFeedback(false);
     }
   };
+
+  const handleVoiceTranscript = (transcript: string) => {
+    setUserAnswer(prev => prev + (prev ? ' ' : '') + transcript);
+  };
+
+  const handleToggleRecording = () => {
+    setIsRecording(prev => !prev);
+  };
+
+  const handleFeedbackReceived = (feedback: AnswerFeedback) => {
+    if (currentQuestion) {
+      setQuestionScores(prev => ({
+        ...prev,
+        [currentQuestion.id]: feedback.score
+      }));
+    }
+  };
+
+  // Calculate progress metrics
+  const completedQuestions = session.questions?.filter(q => q.isCompleted).length || 0;
+  const totalQuestions = session.questions?.length || 0;
+  const averageScore = Object.values(questionScores).length > 0 
+    ? Object.values(questionScores).reduce((a, b) => a + b, 0) / Object.values(questionScores).length 
+    : 0;
 
   return (
     <div className="container mx-auto py-6 max-w-4xl">
@@ -183,10 +215,21 @@ export default function InterviewSessionPage() {
         </Card>
       ) : (
         <div className="space-y-6">
+          {/* Progress Tracker */}
+          <ProgressTracker
+            totalQuestions={totalQuestions}
+            completedQuestions={completedQuestions}
+            currentDifficulty={currentQuestion?.difficulty || 'medium'}
+            averageScore={averageScore}
+          />
+
           <QuestionNavigation
             questions={session.questions}
             currentIndex={currentQuestionIndex}
-            onQuestionSelect={setCurrentQuestionIndex}
+            onQuestionSelect={(index) => {
+              setCurrentQuestionIndex(index);
+              setShowAIFeedback(false);
+            }}
           />
 
           {currentQuestion && (
@@ -211,19 +254,48 @@ export default function InterviewSessionPage() {
                 </div>
               </CardHeader>
               
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Your Answer
-                  </label>
+                  <div className="flex justify-between items-center mb-2">
+                    <label className="block text-sm font-medium text-gray-700">
+                      Your Answer
+                    </label>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowAIFeedback(!showAIFeedback)}
+                    >
+                      <span className="material-icons mr-1 text-sm">psychology</span>
+                      {showAIFeedback ? 'Hide' : 'Show'} AI Feedback
+                    </Button>
+                  </div>
+                  
                   <Textarea
                     value={userAnswer}
                     onChange={(e) => setUserAnswer(e.target.value)}
-                    placeholder="Type your answer here..."
+                    placeholder="Type your answer here or use voice recording..."
                     rows={8}
                     className="resize-none"
                   />
                 </div>
+
+                {/* Voice Recording */}
+                <VoiceRecorder
+                  onTranscript={handleVoiceTranscript}
+                  isRecording={isRecording}
+                  onToggleRecording={handleToggleRecording}
+                />
+
+                {/* AI Feedback Panel */}
+                {showAIFeedback && (
+                  <AIFeedbackPanel
+                    question={currentQuestion.question}
+                    userAnswer={userAnswer}
+                    expectedAnswer={currentQuestion.expectedAnswer || ''}
+                    keywords={currentQuestion.keywords || []}
+                    onFeedbackReceived={handleFeedbackReceived}
+                  />
+                )}
 
                 <div className="flex justify-between items-center pt-4">
                   <div className="flex gap-2">

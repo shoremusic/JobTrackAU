@@ -36,7 +36,7 @@ const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
       </div>
 
       {/* Bottom Navigation (Mobile only) */}
-      <div className="md:hidden bg-white shadow-md fixed bottom-0 left-0 right-0 z-10">
+      <div className="md:hidden bg-white dark:bg-gray-900 shadow-md fixed bottom-0 left-0 right-0 z-10">
         <div className="flex items-center justify-around h-16">
           <a href="/" className={`inline-flex flex-col items-center justify-center px-2 py-1 ${location === "/" ? "text-primary" : "text-gray-500"}`}>
             <span className="material-icons">dashboard</span>

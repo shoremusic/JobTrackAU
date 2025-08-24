@@ -360,3 +360,215 @@ export const getAIContent = async (jobId: number, type: string): Promise<string 
     throw error;
   }
 };
+
+// Interview Question Generation
+export interface InterviewQuestionSet {
+  behavioral: InterviewQuestion[];
+  technical: InterviewQuestion[];
+  caseStudy: InterviewQuestion[];
+}
+
+export interface InterviewQuestion {
+  question: string;
+  category: string;
+  difficulty: 'easy' | 'medium' | 'hard';
+  expectedAnswer: string;
+  keywords: string[];
+}
+
+export const generateInterviewQuestions = async (
+  jobDescription: string, 
+  jobTitle: string, 
+  sessionType: string,
+  difficulty: string = 'medium'
+): Promise<InterviewQuestion[]> => {
+  const apiKey = getOpenAIApiKey();
+  
+  if (!apiKey) {
+    throw new Error('OpenAI API key is not set');
+  }
+
+  try {
+    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`
+      },
+      body: JSON.stringify({
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "system",
+            content: `You are an expert interviewer who creates relevant interview questions. Generate ${sessionType} interview questions based on the job description and role. Return JSON format with an array of question objects.`
+          },
+          {
+            role: "user",
+            content: `Generate 5-8 ${sessionType} interview questions for a ${jobTitle} role with ${difficulty} difficulty level.
+
+Job Description: ${jobDescription}
+
+Return JSON format: {
+  "questions": [
+    {
+      "question": "question text",
+      "category": "${sessionType}",
+      "difficulty": "${difficulty}",
+      "expectedAnswer": "brief description of what a good answer should include",
+      "keywords": ["key", "words", "to", "look", "for"]
+    }
+  ]
+}`
+          }
+        ],
+        response_format: { type: "json_object" }
+      })
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(`OpenAI API error: ${error.error?.message || 'Unknown error'}`);
+    }
+
+    const data = await response.json();
+    const content = data.choices[0]?.message?.content;
+    
+    if (!content) {
+      throw new Error('No content in response');
+    }
+
+    const result = JSON.parse(content);
+    return result.questions || [];
+    
+  } catch (error) {
+    console.error('Error generating interview questions:', error);
+    throw error;
+  }
+};
+
+// AI Answer Feedback
+export interface AnswerFeedback {
+  score: number; // 1-5 scale
+  strengths: string[];
+  improvements: string[];
+  keywords: string[];
+  overall: string;
+}
+
+export const analyzeAnswer = async (
+  question: string,
+  userAnswer: string,
+  expectedAnswer: string,
+  keywords: string[]
+): Promise<AnswerFeedback> => {
+  const apiKey = getOpenAIApiKey();
+  
+  if (!apiKey) {
+    throw new Error('OpenAI API key is not set');
+  }
+
+  try {
+    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`
+      },
+      body: JSON.stringify({
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "system",
+            content: "You are an expert interview coach who provides constructive feedback on interview answers. Evaluate answers based on relevance, structure, specific examples, and key points covered."
+          },
+          {
+            role: "user",
+            content: `Analyze this interview answer and provide feedback in JSON format:
+
+Question: ${question}
+
+User's Answer: ${userAnswer}
+
+Expected Answer Guidelines: ${expectedAnswer}
+
+Key Keywords to Look For: ${keywords.join(', ')}
+
+Return JSON format: {
+  "score": number (1-5 scale),
+  "strengths": ["what they did well"],
+  "improvements": ["areas for improvement"],
+  "keywords": ["keywords they mentioned"],
+  "overall": "brief overall assessment and advice"
+}`
+          }
+        ],
+        response_format: { type: "json_object" }
+      })
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(`OpenAI API error: ${error.error?.message || 'Unknown error'}`);
+    }
+
+    const data = await response.json();
+    const content = data.choices[0]?.message?.content;
+    
+    if (!content) {
+      throw new Error('No content in response');
+    }
+
+    const result = JSON.parse(content);
+    return {
+      score: result.score || 3,
+      strengths: result.strengths || [],
+      improvements: result.improvements || [],
+      keywords: result.keywords || [],
+      overall: result.overall || 'Good attempt, keep practicing!'
+    };
+    
+  } catch (error) {
+    console.error('Error analyzing answer:', error);
+    throw error;
+  }
+};
+
+// Speech to Text (using Web Speech API)
+export const startSpeechRecognition = (
+  onResult: (transcript: string, isFinal: boolean) => void,
+  onError: (error: string) => void
+): SpeechRecognition | null => {
+  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+    onError('Speech recognition not supported in this browser');
+    return null;
+  }
+
+  const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+  const recognition = new SpeechRecognition();
+
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.lang = 'en-US';
+
+  recognition.onresult = (event: any) => {
+    let finalTranscript = '';
+    let interimTranscript = '';
+
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const transcript = event.results[i][0].transcript;
+      if (event.results[i].isFinal) {
+        finalTranscript += transcript;
+      } else {
+        interimTranscript += transcript;
+      }
+    }
+
+    onResult(finalTranscript || interimTranscript, !!finalTranscript);
+  };
+
+  recognition.onerror = (event: any) => {
+    onError(`Speech recognition error: ${event.error}`);
+  };
+
+  return recognition;
+};

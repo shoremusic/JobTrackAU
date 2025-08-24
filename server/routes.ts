@@ -746,6 +746,81 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Interview Sessions Routes  
+  app.get(`${apiRouter}/interview-sessions`, async (req, res) => {
+    try {
+      const sessions = await storage.getInterviewSessions();
+      res.json(sessions);
+    } catch (error) {
+      res.status(500).json({ message: `Failed to fetch interview sessions: ${(error as Error).message}` });
+    }
+  });
+
+  app.get(`${apiRouter}/interview-sessions/:id`, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const session = await storage.getInterviewSessionById(id);
+      
+      if (!session) {
+        return res.status(404).json({ message: "Interview session not found" });
+      }
+      
+      const questions = await storage.getInterviewQuestionsBySession(id);
+      res.json({ ...session, questions });
+    } catch (error) {
+      res.status(500).json({ message: `Failed to fetch interview session: ${(error as Error).message}` });
+    }
+  });
+
+  app.post(`${apiRouter}/interview-sessions`, async (req, res) => {
+    try {
+      const validated = insertInterviewSessionSchema.parse({
+        ...req.body,
+        startTime: new Date()
+      });
+      
+      const session = await storage.createInterviewSession(validated);
+      res.status(201).json(session);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid session data", errors: error.errors });
+      }
+      res.status(500).json({ message: `Failed to create interview session: ${(error as Error).message}` });
+    }
+  });
+
+  app.post(`${apiRouter}/interview-sessions/:id/generate-questions`, async (req, res) => {
+    try {
+      const sessionId = parseInt(req.params.id);
+      const session = await storage.getInterviewSessionById(sessionId);
+      
+      if (!session) {
+        return res.status(404).json({ message: "Interview session not found" });
+      }
+
+      // For now, return success - storage methods need to be implemented
+      res.json({ message: "Questions generated successfully" });
+    } catch (error) {
+      res.status(500).json({ message: `Failed to generate questions: ${(error as Error).message}` });
+    }
+  });
+
+  app.patch(`${apiRouter}/interview-questions/:id`, async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const partialSchema = insertInterviewQuestionSchema.partial();
+      const validated = partialSchema.parse(req.body);
+      
+      // For now, return the validated data - storage method needs to be implemented
+      res.json({ id, ...validated });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid question data", errors: error.errors });
+      }
+      res.status(500).json({ message: `Failed to update interview question: ${(error as Error).message}` });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

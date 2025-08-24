@@ -1,4 +1,5 @@
 import { useLocation } from "wouter";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 const Sidebar = () => {
   const [location] = useLocation();
@@ -8,10 +9,10 @@ const Sidebar = () => {
   };
 
   return (
-    <aside className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-white shadow-md">
+    <aside className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-white dark:bg-gray-900 shadow-md">
       <div className="flex flex-col flex-grow pt-5 pb-4 overflow-y-auto">
         <div className="flex items-center flex-shrink-0 px-4">
-          <h1 className="text-xl font-bold text-primary">Job Tracker</h1>
+          <h1 className="text-xl font-bold text-primary dark:text-primary-400">Job Tracker</h1>
         </div>
         <nav className="mt-5 flex-1 px-2 space-y-2">
           <a 
@@ -78,6 +79,13 @@ const Sidebar = () => {
             Settings
           </a>
         </nav>
+        
+        {/* Theme Toggle */}
+        <div className="flex-shrink-0 px-2 pb-4">
+          <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
+            <ThemeToggle />
+          </div>
+        </div>
       </div>
     </aside>
   );

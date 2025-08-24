@@ -243,8 +243,8 @@ const JobDetails: React.FC<JobDetailsProps> = ({ jobId }) => {
             <TabsContent value="ai-insights">
               <div className="space-y-6">
                 <JobSummary job={job} />
-                <SuitabilityAnalysis job={job} cvs={cvs || []} />
-                <CoverLetterGenerator job={job} cvs={cvs || []} />
+                <SuitabilityAnalysis job={job} cvs={cvs as any[] || []} />
+                <CoverLetterGenerator job={job} cvs={cvs as any[] || []} />
               </div>
             </TabsContent>
           </Tabs>
