@@ -50,17 +50,17 @@ const ActivityItem: React.FC<ActivityItemProps> = ({ job, activity, date }) => {
         </div>
         <div className="mt-2 sm:flex sm:justify-between">
           <div className="sm:flex">
-            <p className="flex items-center text-sm text-gray-500">
-              <span className="material-icons text-gray-400 text-xs mr-1">business</span>
+            <p className="flex items-center text-sm text-muted-foreground">
+              <span className="material-icons text-muted-foreground text-xs mr-1">business</span>
               {job.companyName}
             </p>
-            <p className="mt-2 flex items-center text-sm text-gray-500 sm:mt-0 sm:ml-6">
-              <span className="material-icons text-gray-400 text-xs mr-1">location_on</span>
+            <p className="mt-2 flex items-center text-sm text-muted-foreground sm:mt-0 sm:ml-6">
+              <span className="material-icons text-muted-foreground text-xs mr-1">location_on</span>
               {job.location || 'Remote'}
             </p>
           </div>
-          <div className="mt-2 flex items-center text-sm text-gray-500 sm:mt-0">
-            <span className="material-icons text-gray-400 text-xs mr-1">access_time</span>
+          <div className="mt-2 flex items-center text-sm text-muted-foreground sm:mt-0">
+            <span className="material-icons text-muted-foreground text-xs mr-1">access_time</span>
             <p>
               {formatDate(date)}
             </p>

@@ -90,7 +90,7 @@ const Dashboard = () => {
   return (
     <div className="px-4 py-6 sm:px-6 lg:px-8">
       <div className="sm:flex sm:items-center sm:justify-between">
-        <h2 className="text-xl font-bold text-gray-900">Dashboard</h2>
+        <h2 className="text-xl font-bold text-foreground">Dashboard</h2>
         <Button 
           className="mt-3 sm:mt-0"
           onClick={() => navigate('/add-job')}
@@ -102,7 +102,7 @@ const Dashboard = () => {
 
       {/* At a glance section */}
       <div className="mt-6">
-        <h3 className="text-lg font-medium text-gray-900">At a Glance</h3>
+        <h3 className="text-lg font-medium text-foreground">At a Glance</h3>
         <div className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4">
           {isLoadingJobs ? (
             <>
@@ -145,12 +145,12 @@ const Dashboard = () => {
       {/* Analytics preview */}
       <div className="mt-8">
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-medium text-gray-900">Application Status</h3>
-          <a href="/analytics" className="text-sm font-medium text-primary hover:text-primary-dark">
+          <h3 className="text-lg font-medium text-foreground">Application Status</h3>
+          <a href="/analytics" className="text-sm font-medium text-primary hover:text-primary/80">
             View Analytics
           </a>
         </div>
-        <div className="mt-3 bg-white shadow rounded-lg overflow-hidden">
+        <div className="mt-3 bg-card shadow border border-border rounded-lg overflow-hidden">
           <div className="px-4 py-5 sm:p-6">
             {isLoadingStatusCounts ? (
               <Skeleton className="h-64 w-full" />
@@ -164,12 +164,12 @@ const Dashboard = () => {
       {/* Recent Activity */}
       <div className="mt-8">
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-medium text-gray-900">Recent Activity</h3>
-          <a href="/jobs" className="text-sm font-medium text-primary hover:text-primary-dark">
+          <h3 className="text-lg font-medium text-foreground">Recent Activity</h3>
+          <a href="/jobs" className="text-sm font-medium text-primary hover:text-primary/80">
             View All
           </a>
         </div>
-        <div className="mt-3 bg-white shadow overflow-hidden sm:rounded-md">
+        <div className="mt-3 bg-card shadow border border-border overflow-hidden sm:rounded-md">
           {isLoadingRecentJobs ? (
             <div className="p-4 space-y-4">
               <Skeleton className="h-16 w-full" />
@@ -177,7 +177,7 @@ const Dashboard = () => {
               <Skeleton className="h-16 w-full" />
             </div>
           ) : recentJobs && recentJobs.length > 0 ? (
-            <ul className="divide-y divide-gray-200">
+            <ul className="divide-y divide-border">
               {generateActivities().map((activity, index) => (
                 <ActivityItem 
                   key={index}
@@ -189,7 +189,7 @@ const Dashboard = () => {
             </ul>
           ) : (
             <div className="p-8 text-center">
-              <p className="text-gray-500">No recent activity. Start by adding your first job application.</p>
+              <p className="text-muted-foreground">No recent activity. Start by adding your first job application.</p>
               <Button onClick={() => navigate('/add-job')} className="mt-4">
                 Add Job
               </Button>
@@ -201,26 +201,26 @@ const Dashboard = () => {
       {/* Upcoming Calendar Events */}
       <div className="mt-8">
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-medium text-gray-900">Upcoming Events</h3>
-          <a href="/calendar" className="text-sm font-medium text-primary hover:text-primary-dark">
+          <h3 className="text-lg font-medium text-foreground">Upcoming Events</h3>
+          <a href="/calendar" className="text-sm font-medium text-primary hover:text-primary/80">
             View Calendar
           </a>
         </div>
-        <div className="mt-3 bg-white shadow overflow-hidden sm:rounded-md">
+        <div className="mt-3 bg-card shadow border border-border overflow-hidden sm:rounded-md">
           {isLoadingEvents ? (
             <div className="p-4 space-y-4">
               <Skeleton className="h-16 w-full" />
               <Skeleton className="h-16 w-full" />
             </div>
           ) : upcomingEvents && upcomingEvents.length > 0 ? (
-            <ul className="divide-y divide-gray-200">
+            <ul className="divide-y divide-border">
               {upcomingEvents.map((event) => (
                 <CalendarEvent key={event.id} event={event} />
               ))}
             </ul>
           ) : (
             <div className="p-8 text-center">
-              <p className="text-gray-500">No upcoming events. Schedule your first interview or follow-up.</p>
+              <p className="text-muted-foreground">No upcoming events. Schedule your first interview or follow-up.</p>
               <Button onClick={() => navigate('/calendar')} className="mt-4">
                 Add Event
               </Button>

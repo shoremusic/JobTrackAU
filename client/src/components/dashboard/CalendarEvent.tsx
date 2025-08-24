@@ -55,12 +55,12 @@ const CalendarEvent: React.FC<CalendarEventProps> = ({ event }) => {
         </div>
         <div className="mt-2 sm:flex sm:justify-between">
           <div className="sm:flex">
-            <p className="flex items-center text-sm text-gray-500">
-              <span className="material-icons text-gray-400 text-xs mr-1">{getTypeIcon()}</span>
+            <p className="flex items-center text-sm text-muted-foreground">
+              <span className="material-icons text-muted-foreground text-xs mr-1">{getTypeIcon()}</span>
               {event.type.charAt(0).toUpperCase() + event.type.slice(1)}
             </p>
           </div>
-          <button className="mt-2 sm:mt-0 text-sm font-medium text-primary hover:text-primary-dark">
+          <button className="mt-2 sm:mt-0 text-sm font-medium text-primary hover:text-primary/80">
             View Details
           </button>
         </div>
